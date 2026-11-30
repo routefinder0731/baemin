@@ -12,6 +12,11 @@ spring:
     username: ${MYSQL_USER:baemin}
     password: ${MYSQL_PASSWORD:}
 
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
   jpa:
     hibernate:
       # 테이블은 Flyway가 만들고, JPA는 엔티티와 테이블이 맞는지 검사만 함
@@ -37,3 +42,4 @@ baemin:
   jwt:
     secret: ${JWT_SECRET}           # .env에서 읽음. git에 올리지 않음
     access-token-validity: 30m      # Accestt Token 유효 시간
+    refresh-token-validity: 14d     # Refresh Token 유효 시간

@@ -24,7 +24,7 @@ class JwtProviderTest {
             .encodeToString("other-secret-key-also-32-bytes!!".getBytes());
 
     private JwtProvider provider(String secret, Duration validity) {
-        return new JwtProvider(new JwtProperties(secret, validity));
+        return new JwtProvider(new JwtProperties(secret, validity, Duration.ofDays(14)));
     }
 
     @Test

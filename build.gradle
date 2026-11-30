@@ -44,8 +44,15 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    // 비밀번호 BCrypt 암호화. Spring Securety 전체가 아니라 암호화 도구만 가져옴
-    implementation 'org.springframework.security:spring-security-crypto'
+    // 인증-인가
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // JWT 생성·검증. impl과 jackson은 실행할 때만 필요해서 runtimeOnly
+    implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
+
+    testImplementation 'org.springframework.security:spring-security-test'
 }
 
 tasks.named('test') {

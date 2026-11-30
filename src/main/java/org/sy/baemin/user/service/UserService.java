@@ -12,6 +12,7 @@ import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
 import org.sy.baemin.user.domain.User;
 import org.sy.baemin.user.domain.UserRepository;
+import org.sy.baemin.user.dto.UserResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -52,4 +53,12 @@ public class UserService {
         // SignupResponse로 변환해서 반환
         return SignupResponse.from(user);
     }
+
+    public UserResponse getMe(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.from(user);
+    }
+
+
 }

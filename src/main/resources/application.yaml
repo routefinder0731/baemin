@@ -34,3 +34,6 @@ logging:
 baemin:
   id:
     node-id: 1 # snowflake 서버 번호. 서버마다 다르게 설정필요
+  jwt:
+    secret: ${JWT_SECRET}           # .env에서 읽음. git에 올리지 않음
+    access-token-validity: 30m      # Accestt Token 유효 시간

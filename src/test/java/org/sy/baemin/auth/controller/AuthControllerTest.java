@@ -4,10 +4,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.sy.baemin.auth.dto.LoginResponse;
 import org.sy.baemin.auth.dto.SignupResponse;
+import org.sy.baemin.auth.jwt.JwtProvider;
+import org.sy.baemin.auth.service.AuthService;
+import org.sy.baemin.common.config.SecurityConfig;
 import org.sy.baemin.common.BusinessException;
 import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.user.domain.UserRole;
@@ -24,9 +29,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 컨트롤러만 띄워서 요청·응답 형식과 입력값 검증을 확인한다.
- * UserService는 가짜(Mock)로 바꿔서, DB 없이 "서비스가 이렇게 답하면 컨트롤러는 이렇게 응답한다"만 본다.
+ * 서비스는 가짜(Mock)로 바꿔서, DB 없이 "서비스가 이렇게 답하면 컨트롤러는 이렇게 응답한다"만 본다.
+ * 실제 보안 설정(SecurityConfig)을 함께 불러와, /api/v1/auth/** 가 로그인 없이 열려 있는지도 확인한다.
  */
 @WebMvcTest(AuthController.class)
+@Import(SecurityConfig.class)
 class AuthControllerTest {
 
     @Autowired
@@ -34,6 +41,12 @@ class AuthControllerTest {
 
     @MockitoBean
     UserService userService;
+
+    @MockitoBean
+    AuthService authService;
+
+    @MockitoBean
+    JwtProvider jwtProvider;   // SecurityConfig가 필터를 만들 때 필요
 
     private static final String VALID_BODY = """
             {"email":"kim@baemin.com","password":"pass1234!","name":"김배민","role":"CUSTOMER"}
@@ -102,5 +115,33 @@ class AuthControllerTest {
                         .content(VALID_BODY))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"));
+    }
+
+    @Test
+    @DisplayName("로그인에 성공하면 200과 accessToken을 응답한다")
+    void loginSuccess() throws Exception {
+        given(authService.login(any())).willReturn(new LoginResponse("token-value"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"kim@baemin.com","password":"pass1234!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("token-value"));
+    }
+
+    @Test
+    @DisplayName("로그인 실패는 401과 INVALID_CREDENTIALS로 응답한다")
+    void loginFail() throws Exception {
+        given(authService.login(any())).willThrow(new BusinessException(ErrorCode.INVALID_CREDENTIALS));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"kim@baemin.com","password":"wrong"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
     }
 }

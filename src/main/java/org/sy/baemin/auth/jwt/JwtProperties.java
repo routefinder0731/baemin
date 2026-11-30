@@ -1,0 +1,12 @@
+package org.sy.baemin.auth.jwt;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.time.Duration;
+
+@ConfigurationProperties(prefix = "baemin.jwt")
+public record JwtProperties(
+        String secret,
+        Duration accessTokenValidity   // Access Token 유효 시간
+) {
+}

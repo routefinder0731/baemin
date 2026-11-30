@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -28,8 +29,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>
  * {@code @WebMvcTest}는 웹 계층(컨트롤러, ControllerAdvice)만 띄우는 테스트라 DB 없이 빠르게 실행된다.
  * 예외를 일부러 던지는 테스트 전용 컨트롤러를 만들어 핸들러를 호출한다.
+ * 보안(로그인 여부)은 이 테스트의 관심사가 아니므로 보안 필터를 끈다(addFilters = false).
  */
 @WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandlerTest.TestController.class)
 class GlobalExceptionHandlerTest {
 

@@ -90,6 +90,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("존재하지 않는 경로는 404와 RESOURCE_NOT_FOUND를 반환한다")
+    void notFoundPath() throws Exception {
+        mockMvc.perform(get("/api/v1/not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
+
+    @Test
     @DisplayName("예상하지 못한 예외는 500과 일반 메시지로 응답하고, 예외 메시지를 노출하지 않는다")
     void unexpectedException() throws Exception {
         mockMvc.perform(get("/test/unexpected"))

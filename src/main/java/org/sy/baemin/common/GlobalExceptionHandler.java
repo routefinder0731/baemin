@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 
@@ -47,6 +48,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException e) {
         log.warn("요청본문 누락 혹은 json 형식 오류: {}", e.getMessage());
         return badRequest("요청된 본문이 없거나 형식이 올바르지 않습니다.");
+    }
+
+    // 존재하지 않는 경로 (404)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException e) {
+        log.warn("존재하지 않는 경로 요청: {}", e.getResourcePath());
+        ErrorCode code = ErrorCode.RESOURCE_NOT_FOUND;
+        return ResponseEntity.status(code.getStatus())
+                .body(new ErrorResponse(code.name(), code.getMessage()));
     }
 
     // 예상하지 못한 오류

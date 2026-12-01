@@ -12,6 +12,8 @@ import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.user.domain.User;
 import org.sy.baemin.user.domain.UserRepository;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -37,5 +39,19 @@ public class AuthService {
         String refreshToken = refreshTokenService.issue(user.getId());
 
         return new TokenResponse(accessToken, refreshToken);
+    }
+
+    public TokenResponse refresh(String refreshToken) {
+        Long userId = refreshTokenService.consume(refreshToken);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
+
+        String AccessToken = jwtProvider.createAccessToken(user.getId(), user.getRole());
+        String newRefreshToken = refreshTokenService.issue(user.getId());
+        return new TokenResponse(AccessToken, newRefreshToken);
+    }
+
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
     }
 }

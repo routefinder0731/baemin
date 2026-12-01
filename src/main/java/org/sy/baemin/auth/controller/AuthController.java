@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.sy.baemin.auth.dto.LoginRequest;
-import org.sy.baemin.auth.dto.LoginResponse;
+import org.sy.baemin.auth.dto.TokenResponse;
 import org.sy.baemin.auth.dto.SignupRequest;
 import org.sy.baemin.auth.dto.SignupResponse;
 import org.sy.baemin.auth.service.AuthService;
@@ -26,7 +26,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 

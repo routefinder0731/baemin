@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.sy.baemin.auth.dto.LoginResponse;
+import org.sy.baemin.auth.dto.TokenResponse;
 import org.sy.baemin.auth.dto.SignupResponse;
 import org.sy.baemin.auth.jwt.JwtProvider;
 import org.sy.baemin.auth.service.AuthService;
@@ -120,7 +120,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("로그인에 성공하면 200과 accessToken을 응답한다")
     void loginSuccess() throws Exception {
-        given(authService.login(any())).willReturn(new LoginResponse("token-value"));
+        given(authService.login(any())).willReturn(new TokenResponse("access","refresh"));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -128,7 +128,8 @@ class AuthControllerTest {
                                 {"email":"kim@baemin.com","password":"pass1234!"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("token-value"));
+                .andExpect(jsonPath("$.accessToken").value("access"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh"));
     }
 
     @Test

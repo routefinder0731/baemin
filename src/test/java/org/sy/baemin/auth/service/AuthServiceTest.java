@@ -4,10 +4,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.sy.baemin.auth.dto.LoginRequest;
-import org.sy.baemin.auth.dto.LoginResponse;
+import org.sy.baemin.auth.dto.TokenResponse;
 import org.sy.baemin.auth.dto.SignupRequest;
 import org.sy.baemin.auth.jwt.AuthUser;
 import org.sy.baemin.auth.jwt.JwtProvider;
@@ -23,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 class AuthServiceTest extends IntegrationTestSupport {
+
+    @Autowired
+    RefreshTokenService refreshTokenService;
 
     @Autowired
     AuthService authService;
@@ -49,12 +53,13 @@ class AuthServiceTest extends IntegrationTestSupport {
     @Test
     @DisplayName("이메일과 비밀번호가 맞으면 회원 ID와 역할이 담긴 토큰을 발급한다")
     void loginSuccess() {
-        LoginResponse response = authService.login(new LoginRequest("kim@baemin.com", "pass1234!"));
+        TokenResponse tokenResponse = authService.login(new LoginRequest("kim@baemin.com", "pass1234!"));
 
-        AuthUser authUser = jwtProvider.parse(response.accessToken());
+        AuthUser authUser = jwtProvider.parse(tokenResponse.accessToken());
         Long savedId = userRepository.findByEmail("kim@baemin.com").orElseThrow().getId();
         assertThat(authUser.userId()).isEqualTo(savedId);
         assertThat(authUser.role()).isEqualTo(UserRole.CUSTOMER);
+        assertThat(refreshTokenService.consume(tokenResponse.refreshToken())).isEqualTo(savedId);
     }
 
     @Test

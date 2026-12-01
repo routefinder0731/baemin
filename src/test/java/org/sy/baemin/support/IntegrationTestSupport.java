@@ -1,6 +1,7 @@
 package org.sy.baemin.support;
 
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 
 /**
@@ -18,6 +19,10 @@ public abstract class IntegrationTestSupport {
 
     @ServiceConnection
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
+
+    @ServiceConnection(name = "redis")
+    static final GenericContainer<?> REDIS =
+            new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
 
     static {
         MYSQL.start();

@@ -3,11 +3,15 @@ package org.sy.baemin.store.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.sy.baemin.common.BusinessException;
+import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
 import org.sy.baemin.store.domain.Store;
 import org.sy.baemin.store.domain.StoreRepository;
 import org.sy.baemin.store.dto.StoreCreateRequest;
 import org.sy.baemin.store.dto.StoreResponse;
+import org.sy.baemin.store.dto.StoreStatusRequest;
+import org.sy.baemin.store.dto.StoreUpdateRequest;
 
 import java.util.List;
 
@@ -19,6 +23,7 @@ public class StoreService {
     private final StoreRepository storeRepository;
     private final SnowflakeIdGenerator idGenerator;
 
+    // 가게 등록 ( 새 가게는 CLOSED : 메뉴 주문 전엔 가게 등록 CLOSED )
     @Transactional
     public StoreResponse register(Long ownerId, StoreCreateRequest request) {
 
@@ -35,9 +40,39 @@ public class StoreService {
         return StoreResponse.from(store);
     }
 
+    // 가게 목록 조회
     public List<StoreResponse> getMyStores(Long ownerId) {
         return storeRepository.findAllByOwnerId(ownerId).stream()
                 .map(StoreResponse::from)
                 .toList();
+    }
+
+    // 이름,최소주문금액,배달비 변경
+    @Transactional
+    public StoreResponse update(Long ownerId, Long storeId, StoreUpdateRequest request) {
+        Store store = getOwnedStore(ownerId, storeId);
+        store.update(request.name(), request.minOrderAmount(), request.deliveryFee());
+        return StoreResponse.from(store);
+    }
+
+    // 영업 상태 변경
+    @Transactional
+    public StoreResponse changeStatus(Long ownerId, Long storeId, StoreStatusRequest request) {
+        Store store = getOwnedStore(ownerId, storeId);
+        switch (request.status()) {
+            case OPEN -> store.open();
+            case CLOSED -> store.close();
+        }
+        return StoreResponse.from(store);
+    }
+
+    // 가게 조회 및 요청자의 가게인지 확인 (남의 가게 403)
+    private Store getOwnedStore(Long ownerId, Long storeId) {
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+        if (!store.isOwnedBy(ownerId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        return store;
     }
 }

@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /**
  * 사장님 가게 등록·목록 API를 실제 MySQL 위에서 확인한다.
@@ -141,6 +142,113 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    @DisplayName("본인 가게를 수정하면 200이고, 다시 조회해도 바뀐 값이 나온다")
+    void updateOwnStore() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+
+        patchJson(token, STORES_URL + "/" + storeId, """
+            {"name":"교촌치킨 강동점","minOrderAmount":18000,"deliveryFee":0}
+            """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("교촌치킨 강동점"));
+
+        myStores(token)
+                .andExpect(jsonPath("$[0].name").value("교촌치킨 강동점"))
+                .andExpect(jsonPath("$[0].minOrderAmount").value(18000))
+                .andExpect(jsonPath("$[0].deliveryFee").value(0));
+    }
+
+    @Test
+    @DisplayName("다른 사장님의 가게는 수정할 수 없고(403), 원래 값이 그대로다")
+    void cannotUpdateOthersStore() throws Exception {
+        String ownerA = loginAs("a@baemin.com", "OWNER");
+        String ownerB = loginAs("b@baemin.com", "OWNER");
+        String storeIdOfA = registerAndGetId(ownerA);
+
+        patchJson(ownerB, STORES_URL + "/" + storeIdOfA, """
+            {"name":"뺏은 가게","minOrderAmount":1,"deliveryFee":1}
+            """)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        myStores(ownerA).andExpect(jsonPath("$[0].name").value("교촌치킨 강일점"));
+    }
+
+    @Test
+    @DisplayName("없는 가게를 수정하면 404 STORE_NOT_FOUND다")
+    void updateUnknownStore() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+
+        patchJson(token, STORES_URL + "/999999999", """
+            {"name":"없는 가게","minOrderAmount":0,"deliveryFee":0}
+            """)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("STORE_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("영업 상태를 OPEN으로 바꾸면 저장되고, 다시 CLOSED로 바꿀 수 있다")
+    void changeStatus() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+        String statusUrl = STORES_URL + "/" + storeId + "/status";
+
+        patchJson(token, statusUrl, """
+            {"status":"OPEN"}
+            """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OPEN"));
+        myStores(token).andExpect(jsonPath("$[0].status").value("OPEN"));
+
+        patchJson(token, statusUrl, """
+            {"status":"CLOSED"}
+            """)
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+    }
+
+    @Test
+    @DisplayName("상태 값이 빠지면 가게가 닫히지 않고 400이다")
+    void missingStatusIsRejected() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+
+        patchJson(token, STORES_URL + "/" + storeId + "/status", "{}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("다른 사장님의 가게 영업 상태는 바꿀 수 없다 (403)")
+    void cannotChangeOthersStatus() throws Exception {
+        String ownerA = loginAs("a@baemin.com", "OWNER");
+        String ownerB = loginAs("b@baemin.com", "OWNER");
+        String storeIdOfA = registerAndGetId(ownerA);
+
+        patchJson(ownerB, STORES_URL + "/" + storeIdOfA + "/status", """
+            {"status":"OPEN"}
+            """)
+                .andExpect(status().isForbidden());
+
+        myStores(ownerA).andExpect(jsonPath("$[0].status").value("CLOSED"));
+    }
+
+    @Test
+    @DisplayName("고객은 가게를 수정할 수 없다 (403)")
+    void customerCannotUpdate() throws Exception {
+        String owner = loginAs("owner@baemin.com", "OWNER");
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+        String storeId = registerAndGetId(owner);
+
+        patchJson(customer, STORES_URL + "/" + storeId, """
+            {"name":"고객이 바꾼 이름","minOrderAmount":0,"deliveryFee":0}
+            """)
+                .andExpect(status().isForbidden());
+    }
+
+
+
+
     // ---- 도우미 ----
 
     private String loginAs(String email, String role) throws Exception {
@@ -173,4 +281,20 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         return mockMvc.perform(get(STORES_URL)
                 .header("Authorization", "Bearer " + token));
     }
+
+    private String registerAndGetId(String token) throws Exception {
+        String body = registerStore(token, VALID_STORE)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    private ResultActions patchJson(String token, String url, String body) throws Exception {
+        return mockMvc.perform(patch(url)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+
 }

@@ -1,6 +1,5 @@
 package org.sy.baemin.store.domain;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,7 +27,7 @@ public class Store extends BaseEntity {
     private int minOrderAmount;
     private int deliveryFee;
 
-    public Store(Long id, Long ownerId, String name, StoreCategory category,int minOrderAmount, int deliveryFee) {
+    public Store(Long id, Long ownerId, String name, StoreCategory category, int minOrderAmount, int deliveryFee) {
         super(id);
         this.ownerId = ownerId;
         this.name = name;
@@ -38,18 +37,20 @@ public class Store extends BaseEntity {
         this.deliveryFee = deliveryFee;
     }
 
-    public void open(){
+    public void open() {
         this.status = StoreStatus.OPEN;
     }
 
-    public void close(){
+    public void close() {
         this.status = StoreStatus.CLOSED;
     }
-    public void update(String name, int minOrderAmount, int deliveryFee){
+
+    public void update(String name, int minOrderAmount, int deliveryFee) {
         this.name = name;
         this.minOrderAmount = minOrderAmount;
         this.deliveryFee = deliveryFee;
     }
+
     public boolean isOwnedBy(Long userId) {
         return this.ownerId.equals(userId);
     }

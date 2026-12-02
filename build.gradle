@@ -59,4 +59,9 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    afterSuite { desc, result ->
+        if (!desc.parent) {
+            println "\nTest result: ${result.resultType} - total ${result.testCount}, passed ${result.successfulTestCount}, failed ${result.failedTestCount}, skipped ${result.skippedTestCount}"
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package org.sy.baemin.store.domain;
 
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -8,6 +9,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.sy.baemin.common.entity.BaseEntity;
+
+import java.util.List;
 
 @Entity
 @Table(name = "stores")
@@ -54,5 +57,7 @@ public class Store extends BaseEntity {
     public boolean isOwnedBy(Long userId) {
         return this.ownerId.equals(userId);
     }
+
+
 
 }

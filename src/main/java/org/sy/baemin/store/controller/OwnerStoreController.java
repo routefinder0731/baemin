@@ -8,11 +8,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.sy.baemin.auth.jwt.AuthUser;
+import org.sy.baemin.store.dto.DeliveryAreaRequest;
+import org.sy.baemin.store.dto.DeliveryAreaResponse;
 import org.sy.baemin.store.dto.StoreCreateRequest;
 import org.sy.baemin.store.dto.StoreResponse;
 import org.sy.baemin.store.dto.StoreStatusRequest;
@@ -54,6 +57,13 @@ public class OwnerStoreController {
                                       @PathVariable Long storeId,
                                       @Valid @RequestBody StoreStatusRequest request) {
         return storeService.changeStatus(authUser.userId(), storeId, request);
+    }
+
+    @PutMapping("/{storeId}/delivery-areas")
+    public DeliveryAreaResponse changeDeliveryAreas(@AuthenticationPrincipal AuthUser authUser,
+                                                    @PathVariable Long storeId,
+                                                    @Valid @RequestBody DeliveryAreaRequest request) {
+        return storeService.changeDeliveryAreas(authUser.userId(), storeId, request);
     }
 
 }

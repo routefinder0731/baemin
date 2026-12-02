@@ -13,13 +13,16 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.sy.baemin.store.domain.StoreRepository;
 import org.sy.baemin.support.IntegrationTestSupport;
 import org.sy.baemin.user.domain.UserRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * 사장님 가게 등록·목록 API를 실제 MySQL 위에서 확인한다.
@@ -43,9 +46,12 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
     @Autowired
     StoreRepository storeRepository;
 
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
     @AfterEach
     void cleanUp() {
-        storeRepository.deleteAllInBatch();
+        storeRepository.deleteAll();            // 배달 동네(컬렉션) 까지 함께 삭제
         userRepository.deleteAllInBatch();
     }
 
@@ -149,8 +155,8 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String storeId = registerAndGetId(token);
 
         patchJson(token, STORES_URL + "/" + storeId, """
-            {"name":"교촌치킨 강동점","minOrderAmount":18000,"deliveryFee":0}
-            """)
+                {"name":"교촌치킨 강동점","minOrderAmount":18000,"deliveryFee":0}
+                """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("교촌치킨 강동점"));
 
@@ -168,8 +174,8 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String storeIdOfA = registerAndGetId(ownerA);
 
         patchJson(ownerB, STORES_URL + "/" + storeIdOfA, """
-            {"name":"뺏은 가게","minOrderAmount":1,"deliveryFee":1}
-            """)
+                {"name":"뺏은 가게","minOrderAmount":1,"deliveryFee":1}
+                """)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
@@ -182,8 +188,8 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String token = loginAs("owner@baemin.com", "OWNER");
 
         patchJson(token, STORES_URL + "/999999999", """
-            {"name":"없는 가게","minOrderAmount":0,"deliveryFee":0}
-            """)
+                {"name":"없는 가게","minOrderAmount":0,"deliveryFee":0}
+                """)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("STORE_NOT_FOUND"));
     }
@@ -196,15 +202,15 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String statusUrl = STORES_URL + "/" + storeId + "/status";
 
         patchJson(token, statusUrl, """
-            {"status":"OPEN"}
-            """)
+                {"status":"OPEN"}
+                """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("OPEN"));
         myStores(token).andExpect(jsonPath("$[0].status").value("OPEN"));
 
         patchJson(token, statusUrl, """
-            {"status":"CLOSED"}
-            """)
+                {"status":"CLOSED"}
+                """)
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
 
@@ -226,8 +232,8 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String storeIdOfA = registerAndGetId(ownerA);
 
         patchJson(ownerB, STORES_URL + "/" + storeIdOfA + "/status", """
-            {"status":"OPEN"}
-            """)
+                {"status":"OPEN"}
+                """)
                 .andExpect(status().isForbidden());
 
         myStores(ownerA).andExpect(jsonPath("$[0].status").value("CLOSED"));
@@ -241,12 +247,110 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         String storeId = registerAndGetId(owner);
 
         patchJson(customer, STORES_URL + "/" + storeId, """
-            {"name":"고객이 바꾼 이름","minOrderAmount":0,"deliveryFee":0}
-            """)
+                {"name":"고객이 바꾼 이름","minOrderAmount":0,"deliveryFee":0}
+                """)
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("배달 동네를 설정하면 200이고, 정렬된 목록이 응답되며 DB에도 저장된다")
+    void setDeliveryAreas() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
 
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["1174010200","1174010100"]}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.storeId").value(storeId))
+                .andExpect(jsonPath("$.dongCodes[0]").value("1174010100"))
+                .andExpect(jsonPath("$.dongCodes[1]").value("1174010200"));
+
+        assertThat(countDeliveryAreaRows(storeId)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("다시 설정하면 기존 목록에 더해지지 않고 통째로 교체된다 (PUT)")
+    void replaceDeliveryAreas() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["1174010100","1174010200"]}
+                """).andExpect(status().isOk());
+
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["1174010300"]}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dongCodes", hasSize(1)))
+                .andExpect(jsonPath("$.dongCodes[0]").value("1174010300"));
+
+        assertThat(countDeliveryAreaRows(storeId)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("빈 목록으로 설정하면 배달 동네가 모두 지워진다")
+    void clearDeliveryAreas() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["1174010100"]}
+                """).andExpect(status().isOk());
+
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":[]}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dongCodes", hasSize(0)));
+
+        assertThat(countDeliveryAreaRows(storeId)).isZero();
+    }
+
+    @Test
+    @DisplayName("같은 동네를 두 번 보내도 하나로 저장된다")
+    void duplicateDongCodesAreMerged() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["1174010100","1174010100"]}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dongCodes", hasSize(1)));
+
+        assertThat(countDeliveryAreaRows(storeId)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("동네 코드가 숫자 10자리가 아니거나 목록이 빠지면 400이다")
+    void invalidDeliveryAreas() throws Exception {
+        String token = loginAs("owner@baemin.com", "OWNER");
+        String storeId = registerAndGetId(token);
+
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["강일동"]}
+                """).andExpect(status().isBadRequest());
+        putDeliveryAreas(token, storeId, """
+                {"dongCodes":["11740101"]}
+                """).andExpect(status().isBadRequest());
+        putDeliveryAreas(token, storeId, "{}").andExpect(status().isBadRequest());
+
+        assertThat(countDeliveryAreaRows(storeId)).isZero();
+    }
+
+    @Test
+    @DisplayName("다른 사장님 가게의 배달 동네는 바꿀 수 없다 (403)")
+    void cannotSetOthersDeliveryAreas() throws Exception {
+        String ownerA = loginAs("a@baemin.com", "OWNER");
+        String ownerB = loginAs("b@baemin.com", "OWNER");
+        String storeIdOfA = registerAndGetId(ownerA);
+
+        putDeliveryAreas(ownerB, storeIdOfA, """
+                {"dongCodes":["1174010100"]}
+                """).andExpect(status().isForbidden());
+
+        assertThat(countDeliveryAreaRows(storeIdOfA)).isZero();
+    }
 
 
     // ---- 도우미 ----
@@ -296,5 +400,17 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
                 .content(body));
     }
 
+    private ResultActions putDeliveryAreas(String token, String storeId, String body) throws Exception {
+        return mockMvc.perform(put(STORES_URL + "/" + storeId + "/delivery-areas")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private int countDeliveryAreaRows(String storeId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM store_delivery_areas WHERE store_id = ?",
+                Integer.class, Long.valueOf(storeId));
+    }
 
 }

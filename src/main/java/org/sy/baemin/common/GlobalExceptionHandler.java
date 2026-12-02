@@ -6,8 +6,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -59,6 +61,20 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(code.name(), code.getMessage()));
     }
 
+    // 필수 쿼리 파라미터 누락 (예: dongCode)
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(MissingServletRequestParameterException e) {
+        log.warn("필수 파라미터 누락: {}", e.getParameterName());
+        return badRequest("필수 파라미터가 없습니다: " + e.getParameterName());
+    }
+
+    // 파라미터 타입 변환 실패 (예: 없는 카테고리)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("파라미터 형식 오류: {}", e.getName());
+        return badRequest("파라미터 형식이 올바르지 않습니다: " + e.getName());
+    }
+
     // 예상하지 못한 오류
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
@@ -67,7 +83,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.getStatus())
                 .body(new ErrorResponse(code.name(), code.getMessage()));
     }
-
     private ResponseEntity<ErrorResponse> badRequest(String message) {
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(ErrorCode.INVALID_INPUT.name(), message));

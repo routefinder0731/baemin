@@ -1,13 +1,20 @@
 package org.sy.baemin.store.domain;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.sy.baemin.common.entity.BaseEntity;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "stores")
@@ -23,6 +30,12 @@ public class Store extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private StoreStatus status;
+
+    @ElementCollection
+    @CollectionTable(name = "store_delivery_areas",
+                     joinColumns = @JoinColumn(name = "store_id"))
+    @Column(name = "dong_code")
+    private Set<String> deliveryDongCodes = new HashSet<>();
 
     private int minOrderAmount;
     private int deliveryFee;
@@ -55,4 +68,10 @@ public class Store extends BaseEntity {
         return this.ownerId.equals(userId);
     }
 
+    // 배달 가능 동네 목록 전부 교체
+    // Hibernate가 추적하는 컬렉션 객체를 유지해야 하므로 새 Set을 대입하지 않고 비운 뒤 통으로 채운다.
+    public void changeDeliveryAreas(Set<String> dongCodes) {
+        this.deliveryDongCodes.clear();
+        this.deliveryDongCodes.addAll(dongCodes);
+    }
 }

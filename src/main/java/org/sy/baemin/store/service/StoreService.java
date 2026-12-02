@@ -7,13 +7,18 @@ import org.sy.baemin.common.BusinessException;
 import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
 import org.sy.baemin.store.domain.Store;
+import org.sy.baemin.store.domain.StoreCategory;
 import org.sy.baemin.store.domain.StoreRepository;
+import org.sy.baemin.store.domain.StoreStatus;
+import org.sy.baemin.store.dto.DeliveryAreaRequest;
+import org.sy.baemin.store.dto.DeliveryAreaResponse;
 import org.sy.baemin.store.dto.StoreCreateRequest;
 import org.sy.baemin.store.dto.StoreResponse;
 import org.sy.baemin.store.dto.StoreStatusRequest;
 import org.sy.baemin.store.dto.StoreUpdateRequest;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +71,13 @@ public class StoreService {
         return StoreResponse.from(store);
     }
 
+    @Transactional
+    public DeliveryAreaResponse changeDeliveryAreas(Long ownerId, Long storeId, DeliveryAreaRequest request) {
+        Store store = getOwnedStore(ownerId, storeId);
+        store.changeDeliveryAreas(request.dongCodes());
+        return DeliveryAreaResponse.from(store);
+    }
+
     // 가게 조회 및 요청자의 가게인지 확인 (남의 가게 403)
     private Store getOwnedStore(Long ownerId, Long storeId) {
         Store store = storeRepository.findById(storeId)
@@ -75,4 +87,14 @@ public class StoreService {
         }
         return store;
     }
+
+    // 우리 동네로 배달되는 영업 중인 가게 목록 (고객용)
+    public List<StoreResponse> getStoresInDong(String dongCode, StoreCategory category) {
+        return storeRepository.findAllInDong(dongCode, StoreStatus.OPEN, category)
+                .stream()
+                .map(StoreResponse::from)
+                .collect(Collectors.toList());
+
+    }
+
 }

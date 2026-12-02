@@ -69,7 +69,7 @@ public class Store extends BaseEntity {
     }
 
     // 배달 가능 동네 목록 전부 교체
-    // Hivernate가 추적하는 컬렉션 객체를 유지해야 하므로 새 Set을 대입하지 않고 비운 뒤 통으로 채운다.
+    // Hibernate가 추적하는 컬렉션 객체를 유지해야 하므로 새 Set을 대입하지 않고 비운 뒤 통으로 채운다.
     public void changeDeliveryAreas(Set<String> dongCodes) {
         this.deliveryDongCodes.clear();
         this.deliveryDongCodes.addAll(dongCodes);

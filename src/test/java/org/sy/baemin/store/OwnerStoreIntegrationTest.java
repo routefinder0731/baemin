@@ -352,6 +352,90 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         assertThat(countDeliveryAreaRows(storeIdOfA)).isZero();
     }
 
+    @Test
+    @DisplayName("고객은 우리 동네로 배달되는 영업 중인 가게만 본다")
+    void customerSeesOpenStoresInDong() throws Exception {
+        String owner = loginAs("owner@baemin.com", "OWNER");
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+        createStore(owner, "강일 치킨", "CHICKEN", "1174010100", true);
+        createStore(owner, "닫힌 치킨", "CHICKEN", "1174010100", false);
+        createStore(owner, "다른동 치킨", "CHICKEN", "1174010200", true);
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .param("dongCode", "1174010100")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("강일 치킨"));
+    }
+
+    @Test
+    @DisplayName("카테고리를 보내면 그 카테고리만, 안 보내면 전체가 나온다")
+    void filterByCategory() throws Exception {
+        String owner = loginAs("owner@baemin.com", "OWNER");
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+        createStore(owner, "강일 치킨", "CHICKEN", "1174010100", true);
+        createStore(owner, "강일 피자", "PIZZA", "1174010100", true);
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .param("dongCode", "1174010100")
+                        .param("category", "PIZZA")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("강일 피자"));
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .param("dongCode", "1174010100")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    @DisplayName("배달 동네가 여러 개인 가게도 한 번만 나온다")
+    void storeWithManyDongsAppearsOnce() throws Exception {
+        String owner = loginAs("owner@baemin.com", "OWNER");
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+        String storeId = createStore(owner, "강일 치킨", "CHICKEN", "1174010100", true);
+        putDeliveryAreas(owner, storeId, """
+            {"dongCodes":["1174010100","1174010200"]}
+            """).andExpect(status().isOk());
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .param("dongCode", "1174010100")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    @DisplayName("dongCode가 빠지면 500이 아니라 400이다")
+    void missingDongCode() throws Exception {
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("없는 카테고리면 500이 아니라 400이다")
+    void unknownCategoryParam() throws Exception {
+        String customer = loginAs("customer@baemin.com", "CUSTOMER");
+
+        mockMvc.perform(get(CUSTOMER_STORES_URL)
+                        .param("dongCode", "1174010100")
+                        .param("category", "BAR")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("가게 목록은 로그인해야 볼 수 있다 (401)")
+    void customerListNeedsLogin() throws Exception {
+        mockMvc.perform(get(CUSTOMER_STORES_URL).param("dongCode", "1174010100"))
+                .andExpect(status().isUnauthorized());
+    }
 
     // ---- 도우미 ----
 
@@ -411,6 +495,31 @@ class OwnerStoreIntegrationTest extends IntegrationTestSupport {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM store_delivery_areas WHERE store_id = ?",
                 Integer.class, Long.valueOf(storeId));
+    }
+
+    private static final String CUSTOMER_STORES_URL = "/api/v1/stores";
+
+    private String registerAndGetId(String token, String body) throws Exception {
+        String response = registerStore(token, body)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(response, "$.id");
+    }
+
+    // 가게를 만들고, 배달 동네를 설정하고, 필요하면 영업을 시작한다
+    private String createStore(String token, String name, String category, String dongCode, boolean open) throws Exception {
+        String storeId = registerAndGetId(token, """
+            {"name":"%s","category":"%s","minOrderAmount":15000,"deliveryFee":3000}
+            """.formatted(name, category));
+        putDeliveryAreas(token, storeId, """
+            {"dongCodes":["%s"]}
+            """.formatted(dongCode)).andExpect(status().isOk());
+        if (open) {
+            patchJson(token, STORES_URL + "/" + storeId + "/status", """
+                {"status":"OPEN"}
+                """).andExpect(status().isOk());
+        }
+        return storeId;
     }
 
 }

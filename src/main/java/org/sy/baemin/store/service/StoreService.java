@@ -7,7 +7,9 @@ import org.sy.baemin.common.BusinessException;
 import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
 import org.sy.baemin.store.domain.Store;
+import org.sy.baemin.store.domain.StoreCategory;
 import org.sy.baemin.store.domain.StoreRepository;
+import org.sy.baemin.store.domain.StoreStatus;
 import org.sy.baemin.store.dto.DeliveryAreaRequest;
 import org.sy.baemin.store.dto.DeliveryAreaResponse;
 import org.sy.baemin.store.dto.StoreCreateRequest;
@@ -16,6 +18,7 @@ import org.sy.baemin.store.dto.StoreStatusRequest;
 import org.sy.baemin.store.dto.StoreUpdateRequest;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -83,6 +86,15 @@ public class StoreService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
         return store;
+    }
+
+    // 우리 동네로 배달되는 영업 중인 가게 목록 (고객용)
+    public List<StoreResponse> getStoresInDong(String dongCode, StoreCategory category) {
+        return storeRepository.findAllInDong(dongCode, StoreStatus.OPEN, category)
+                .stream()
+                .map(StoreResponse::from)
+                .collect(Collectors.toList());
+
     }
 
 }

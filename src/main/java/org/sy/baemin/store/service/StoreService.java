@@ -18,7 +18,6 @@ import org.sy.baemin.store.dto.StoreStatusRequest;
 import org.sy.baemin.store.dto.StoreUpdateRequest;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -78,6 +77,27 @@ public class StoreService {
         return DeliveryAreaResponse.from(store);
     }
 
+    // 우리 동네로 배달되는 영업 중인 가게 목록 (고객용)
+    public List<StoreResponse> getStoresInDong(String dongCode, StoreCategory category) {
+        return storeRepository.findAllInDong(dongCode, StoreStatus.OPEN, category)
+                .stream()
+                .map(StoreResponse::from)
+                .toList();
+
+    }
+
+    // 요청한 사장님의 가게인지 확인 (다른 서비스에서 사용)
+    public void checkOwner(Long ownerId, Long storeId) {
+        getOwnedStore(ownerId, storeId);
+    }
+
+    // 가게가 있는지 확인 (없으면 404)
+    public void checkExists(Long storeId) {
+        if (!storeRepository.existsById(storeId)) {
+            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
+        }
+    }
+
     // 가게 조회 및 요청자의 가게인지 확인 (남의 가게 403)
     private Store getOwnedStore(Long ownerId, Long storeId) {
         Store store = storeRepository.findById(storeId)
@@ -87,14 +107,4 @@ public class StoreService {
         }
         return store;
     }
-
-    // 우리 동네로 배달되는 영업 중인 가게 목록 (고객용)
-    public List<StoreResponse> getStoresInDong(String dongCode, StoreCategory category) {
-        return storeRepository.findAllInDong(dongCode, StoreStatus.OPEN, category)
-                .stream()
-                .map(StoreResponse::from)
-                .collect(Collectors.toList());
-
-    }
-
 }

@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.sy.baemin.common.BusinessException;
+import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.entity.BaseEntity;
 
 @Entity
@@ -26,32 +28,41 @@ public class Menu extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private MenuStatus status;
 
-    // 새 메뉴 등록 시 판매중(ON_SALE)로 시작
+    // 새 메뉴는 판매 중으로 시작하되, 재고가 없으면 품절로 시작한다
     public Menu(Long id, Long storeId, String name, int price, int stock) {
         super(id);
         this.storeId = storeId;
         this.name = name;
         this.price = price;
         this.stock = stock;
-        this.status = MenuStatus.ON_SALE;
+        this.status = stock > 0 ? MenuStatus.ON_SALE : MenuStatus.SOLD_OUT;
     }
 
+    // 이름·가격·재고를 수정한다. 재고가 0이 되면 자동으로 품절 처리한다.
     public void update(String name, int price, int stock) {
         this.name = name;
         this.price = price;
         this.stock = stock;
+        if (this.stock <= 0) {
+            markSoldOut();
+        }
     }
 
+    // 풀절 처리
     public void markSoldOut() {
         this.status = MenuStatus.SOLD_OUT;
     }
 
+    // 재고가 없으면 판매 중으로 바꿀 수 없다
     public void markOnSale() {
+        if (this.stock <= 0) {
+            throw new BusinessException(ErrorCode.MENU_OUT_OF_STOCK);
+        }
         this.status = MenuStatus.ON_SALE;
     }
 
+    // 이 가게의 메뉴인지 확인한다
     public boolean belongsTo(Long storeId) {
         return this.storeId.equals(storeId);
     }
-
 }

@@ -21,7 +21,7 @@ public class StoreController {
     // 우리 동네로 배달되는 영업 중인 가게 목록 (로그인한 누구나)
     @GetMapping
     public List<StoreResponse> getStoresInDong(@RequestParam String dongCode,
-                                              @RequestParam(required = false) StoreCategory category) {
+                                               @RequestParam(required = false) StoreCategory category) {
         return storeService.getStoresInDong(dongCode, category);
     }
 }

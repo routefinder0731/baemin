@@ -32,6 +32,12 @@ public enum ErrorCode {
     CART_STORE_MISMATCH(HttpStatus.CONFLICT, "장바구니에는 한 가게의 메뉴만 담을 수 있습니다."),
     CART_QUANTITY_EXCEEDED(HttpStatus.BAD_REQUEST, "한 메뉴는 최대 99개까지 담을 수 있습니다."),
 
+    // 주문
+    CART_EMPTY(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다."),
+    STORE_CLOSED(HttpStatus.CONFLICT, "영업 중인 가게가 아닙니다."),
+    DELIVERY_AREA_NOT_SUPPORTED(HttpStatus.CONFLICT, "배달할 수 없는 지역입니다."),
+    BELOW_MIN_ORDER_AMOUNT(HttpStatus.CONFLICT, "최소 주문 금액보다 적습니다."),
+    ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."),
     ;
 
     private final HttpStatus status;

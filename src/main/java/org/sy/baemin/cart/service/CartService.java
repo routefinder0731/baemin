@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.sy.baemin.cart.domain.CartItem;
 import org.sy.baemin.cart.domain.CartItemRepository;
 import org.sy.baemin.cart.dto.CartItemAddRequest;
+import org.sy.baemin.cart.dto.CartItemInfo;
 import org.sy.baemin.cart.dto.CartItemResponse;
 import org.sy.baemin.cart.dto.CartQuantityRequest;
 import org.sy.baemin.cart.dto.CartResponse;
@@ -113,6 +114,13 @@ public class CartService {
     @Transactional
     public void clear(Long userId) {
         cartItemRepository.deleteAllByUserId(userId);
+    }
+
+    // 장바구니 항목을 조회한다 (주문 생성에서 사용)
+    public List<CartItemInfo> getCartItems(Long userId) {
+        return cartItemRepository.findAllByUserId(userId).stream()
+                .map(CartItemInfo::from)
+                .toList();
     }
 
     // 내 장바구니에서 메뉴 한 줄을 찾는다 (userId 조건으로 내것만 찾아짐)

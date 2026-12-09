@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.sy.baemin.common.BusinessException;
 import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
+import org.sy.baemin.store.domain.StoreInfo;
 import org.sy.baemin.store.domain.Store;
 import org.sy.baemin.store.domain.StoreCategory;
 import org.sy.baemin.store.domain.StoreRepository;
@@ -96,6 +97,13 @@ public class StoreService {
         if (!storeRepository.existsById(storeId)) {
             throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
+    }
+
+    // 가게 정보를 조회한다 (다른 서비스에서 사용, 없으면 404)
+    public StoreInfo getStoreInfo(Long storeId) {
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+        return StoreInfo.from(store);
     }
 
     // 가게 조회 및 요청자의 가게인지 확인 (남의 가게 403)

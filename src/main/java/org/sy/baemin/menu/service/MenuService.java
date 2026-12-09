@@ -9,11 +9,13 @@ import org.sy.baemin.common.id.SnowflakeIdGenerator;
 import org.sy.baemin.menu.domain.Menu;
 import org.sy.baemin.menu.domain.MenuRepository;
 import org.sy.baemin.menu.dto.MenuCreateRequest;
+import org.sy.baemin.menu.dto.MenuInfo;
 import org.sy.baemin.menu.dto.MenuResponse;
 import org.sy.baemin.menu.dto.MenuStatusRequest;
 import org.sy.baemin.menu.dto.MenuUpdateRequest;
 import org.sy.baemin.store.service.StoreService;
 
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -66,6 +68,20 @@ public class MenuService {
         storeService.checkExists(storeId);
         return menuRepository.findAllByStoreId(storeId).stream()
                 .map(MenuResponse::from)
+                .toList();
+    }
+
+    // 메뉴 하나의 정보를 조회한다 (다른 서비스에서 사용, 없으면 404)
+    public MenuInfo getMenuInfo(Long menuId) {
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        return MenuInfo.from(menu);
+    }
+
+    // 여러 메뉴의 정보를 한 번에 조회한다 (장바구니 조회용)
+    public List<MenuInfo> getMenuInfos(Collection<Long> menuIds) {
+        return menuRepository.findAllById(menuIds).stream()
+                .map(MenuInfo::from)
                 .toList();
     }
 

@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.sy.baemin.common.BusinessException;
 import org.sy.baemin.common.ErrorCode;
 import org.sy.baemin.common.id.SnowflakeIdGenerator;
-import org.sy.baemin.store.domain.StoreInfo;
+import org.sy.baemin.store.dto.StoreInfo;
 import org.sy.baemin.store.domain.Store;
 import org.sy.baemin.store.domain.StoreCategory;
 import org.sy.baemin.store.domain.StoreRepository;

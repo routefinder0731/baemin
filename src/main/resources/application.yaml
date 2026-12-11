@@ -1,6 +1,6 @@
 spring:
   application:
-    name: baemin
+    name: delivery
 
   # 프로젝트 루트의 .env(비밀번호)를 설정값으로 읽어 옴. 없으면 무시
   config:
@@ -8,8 +8,8 @@ spring:
 
   datasource:
     # 지금은 master에만 연결. readOnly 조회를 replica로 보내는 라우팅은 6주 차에 추가
-    url: jdbc:mysql://localhost:3307/baemin
-    username: ${MYSQL_USER:baemin}
+    url: jdbc:mysql://localhost:3307/delivery
+    username: ${MYSQL_USER:delivery}
     password: ${MYSQL_PASSWORD:}
 
   data:
@@ -36,7 +36,7 @@ logging:
   level:
     org.hibernate.SQL: debug   # 실행되는 SQL 확인 (show-sql 대신 로거 사용)
 
-baemin:
+delivery:
   id:
     node-id: 1 # snowflake 서버 번호. 서버마다 다르게 설정필요
   jwt:

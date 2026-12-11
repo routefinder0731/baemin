@@ -1,14 +1,14 @@
 # 로컬 개발용 인프라: MySQL(master 1 + replica 1), Redis, Kafka
 # 실행: docker compose up -d   /   종료: docker compose down   /   데이터까지 삭제: docker compose down -v
-name: baemin
+name: delivery
 
 services:
   mysql-master:
     image: mysql:8.4
-    container_name: baemin-mysql-master
+    container_name: delivery-mysql-master
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: baemin
+      MYSQL_DATABASE: delivery
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       REPL_PASSWORD: ${REPL_PASSWORD}
@@ -34,7 +34,7 @@ services:
 
   mysql-replica:
     image: mysql:8.4
-    container_name: baemin-mysql-replica
+    container_name: delivery-mysql-replica
     depends_on:
       mysql-master:
         condition: service_healthy       # master가 완전히 뜬 뒤에 시작
@@ -62,7 +62,7 @@ services:
 
   redis:
     image: redis:7.4
-    container_name: baemin-redis
+    container_name: delivery-redis
     ports:
       - "6379:6379"
     volumes:
@@ -75,7 +75,7 @@ services:
 
   kafka:
     image: apache/kafka:3.9.0
-    container_name: baemin-kafka
+    container_name: delivery-kafka
     ports:
       - "9092:9092"
     environment:

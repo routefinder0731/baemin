@@ -85,6 +85,16 @@ public class MenuService {
                 .toList();
     }
 
+    // 메뉴 재고 차감
+    @Transactional
+    public void decreaseStock(Long menuId, int quantity) {
+        // 비관적 락으로 변경
+        //Menu menu = menuRepository.findById(menuId)
+        Menu menu = menuRepository.findByIdForUpdate(menuId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        menu.decreaseStock(quantity);
+    }
+
     // 메뉴를 조회하고, 이 가게의 메뉴인지 확인한다
     private Menu getMenuOfStore(Long storeId, Long menuId) {
         Menu menu = menuRepository.findById(menuId)

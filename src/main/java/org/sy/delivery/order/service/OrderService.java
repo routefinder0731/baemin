@@ -3,6 +3,7 @@ package org.sy.delivery.order.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.sy.delivery.cart.domain.CartItem;
 import org.sy.delivery.cart.dto.CartItemInfo;
 import org.sy.delivery.cart.service.CartService;
 import org.sy.delivery.common.BusinessException;
@@ -20,6 +21,7 @@ import org.sy.delivery.store.dto.StoreInfo;
 import org.sy.delivery.store.service.StoreService;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -91,6 +93,12 @@ public class OrderService {
         // 최소 주문 금액 확인
         if (totalAmount < storeInfo.minOrderAmount()) {
             throw new BusinessException(ErrorCode.BELOW_MIN_ORDER_AMOUNT);
+        }
+
+        // 주문 시 메뉴 재고 차감
+        //for (CartItemInfo cartItem : cartItems) {
+        for (CartItemInfo cartItem : cartItems.stream().sorted(Comparator.comparing(CartItemInfo::menuId)).toList()) {
+            menuService.decreaseStock(cartItem.menuId(), cartItem.quantity());
         }
 
         // 주문 저장

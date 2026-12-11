@@ -61,6 +61,20 @@ public class Menu extends BaseEntity {
         this.status = MenuStatus.ON_SALE;
     }
 
+    // 메뉴 재고 차감
+    public void decreaseStock(int quantity) {
+        if (quantity <= 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        if (this.stock < quantity) {
+            throw new BusinessException(ErrorCode.MENU_OUT_OF_STOCK);
+        }
+        this.stock = stock - quantity;
+        if (this.stock <= 0) {
+            markSoldOut();
+        }
+    }
+
     // 이 가게의 메뉴인지 확인한다
     public boolean belongsTo(Long storeId) {
         return this.storeId.equals(storeId);
